@@ -1,0 +1,34 @@
+View Class Schedules
+Spring 2027 - Urbana-Champaign
+Course Title	Subject	Course	Section	Credit Hours	CRN	Dates	Days / Time / Location	Instructor
+HCI Applied to Games and Educ CS 498 HCU 3.0 31599 01/19/2027 - 05/05/2027
+Tuesday, Thursday
+02:00 PM - 03:15 PM
+Urbana-Champaign, Siebel Center for Comp Sci, 0220
+Kao, Dominic
+Statistics and Probability I STAT 400 AL1 4.0 52117 01/19/2027 - 05/05/2027
+Monday, Wednesday, Friday
+10:00 AM - 10:50 AM
+Urbana-Champaign, Lincoln Hall, 1092
+Stepanov, Alexei
+Statistics and Probability I STAT 400 AD4 0.0 52130 01/19/2027 - 05/05/2027
+Thursday
+03:00 PM - 03:50 PM
+Urbana-Champaign, Altgeld Hall, 147
+Applied Machine Learning CS 441 MLU 3.0 73205 01/19/2027 - 05/05/2027
+TBA
+Online
+Hoiem, Derek
+Intro to Electronics ECE 110 AB2 3.0 36402 01/19/2027 - 05/05/2027
+Tuesday, Thursday
+09:30 AM - 10:50 AM
+Urbana-Champaign, Electrical & Computer Eng Bldg, 1002
+Wednesday
+02:00 PM - 04:50 PM
+Urbana-Champaign, Electrical & Computer Eng Bldg, 1001
+Schmitz, Christopher
+Tran, Linh
+Second Half Seminar ENG 199 SH2 1.0 61111 03/22/2027 - 05/05/2027
+Monday
+05:00 PM - 05:50 PM
+Urbana-Champaign, Grainger Engineering Library, 335
