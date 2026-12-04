@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UIUC Calendar – class schedule to Google Calendar, Apple Calendar or Outlook</title>
+<meta name="description" content="Paste your UIUC class schedule from Student Self-Service and download it as a calendar file. Runs in your browser; nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f6f9;
+    --card: #ffffff;
+    --ink: #13294b;
+    --ink-2: #4a5872;
+    --rule: #d3dae5;
+    --rule-soft: #e7ebf1;
+    --orange: #ff5f05;
+    --orange-ink: #b53f00;
+    --warn-bg: #fff4e5;
+    --hour: 46px;
+    --radius-lg: 14px;
+    --radius-sm: 6px;
+    font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; line-height: 1.5; font-size: 16px; }
+  a { color: var(--ink); text-underline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 28px; }
+  .wordmark { font-weight: 800; font-size: 18px; letter-spacing: -0.01em; }
+  .wordmark span { color: var(--orange-ink); }
+  .privacy { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+  .layout { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 28px; } }
+
+  h1 { font-size: clamp(30px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.025em; font-weight: 800; margin: 0 0 12px; }
+  .lede { color: var(--ink-2); margin: 0 0 24px; max-width: 38ch; }
+
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 20px; }
+  ol.steps li { counter-increment: step; position: relative; padding-left: 36px; margin-bottom: 14px; }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center;
+  }
+  .path { font-weight: 600; }
+
+  .paste { position: relative; }
+  textarea {
+    width: 100%; min-height: 180px; resize: vertical; padding: 14px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--rule); background: var(--card); font-size: 14px; line-height: 1.45;
+  }
+  textarea:focus { border-color: var(--ink); outline: none; box-shadow: 0 0 0 3px rgba(255, 95, 5, .35); }
+  .paste.drag textarea { border-color: var(--orange); border-style: dashed; }
+  .under { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+  .linkish { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; color: var(--ink); }
+  .status { min-height: 24px; margin-top: 12px; font-size: 15px; }
+  .status.bad { background: var(--warn-bg); border-left: 4px solid var(--orange); padding: 10px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+  fieldset { border: 0; padding: 0; margin: 22px 0 0; }
+  legend { font-weight: 800; padding: 0; margin-bottom: 10px; }
+  .opt { display: grid; grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px; font-size: 15px; }
+  .opt select, .opt input[type=date] { padding: 8px 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--rule); background: var(--card); }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin-bottom: 12px; }
+  .check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--ink); }
+  .hint { font-size: 13px; color: var(--ink-2); }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .download {
+    display: block; width: 100%; margin-top: 18px; padding: 15px 18px; border: 0; border-radius: var(--radius-sm);
+    background: var(--orange); color: #fff; font-weight: 800; font-size: 17px; cursor: pointer;
+  }
+  .download:hover { background: #e85400; }
+  .download:disabled { background: #c5ccd8; cursor: not-allowed; }
+  .done { margin-top: 12px; font-size: 15px; }
+
+  details.import { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; font-size: 15px; }
+  details.import summary { font-weight: 800; cursor: pointer; }
+  details.import h3 { font-size: 15px; margin: 14px 0 4px; }
+  details.import ol { margin: 0; padding-left: 20px; }
+
+  /* ---- week ---- */
+  .board { background: var(--card); border-radius: var(--radius-lg); border: 1px solid var(--rule); padding: 18px 18px 22px; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 4px 14px; }
+  .board-head h2 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  .board-head p { margin: 0; color: var(--ink-2); font-size: 14px; }
+
+  .week { display: grid; grid-template-columns: 52px repeat(var(--cols), 1fr); position: relative; }
+  .week .dayhead { text-align: center; font-weight: 800; font-size: 14px; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); }
+  .week .gutter { position: relative; }
+  .week .gutter span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .week .col {
+    position: relative; border-left: 1px solid var(--rule-soft);
+    background-image: linear-gradient(to bottom, var(--rule-soft) 1px, transparent 1px);
+    background-size: 100% var(--hour);
+  }
+  .week .col:last-child { border-right: 1px solid var(--rule-soft); }
+  .blk {
+    position: absolute; left: 3px; right: 3px; border-radius: 7px; padding: 5px 7px; overflow: hidden;
+    font-size: 12px; line-height: 1.25; border-left: 4px solid currentColor;
+  }
+  .blk b { display: block; font-size: 13px; }
+  .blk .t { font-variant-numeric: tabular-nums; }
+  .blk.enter { animation: drop .35s cubic-bezier(.2,.8,.3,1) both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .blk.enter { animation: none; } }
+
+  .empty-cap {
+    position: absolute; inset: 40px 0 0 52px; display: grid; place-items: center; text-align: center; pointer-events: none;
+  }
+  .empty-cap div { background: rgba(255,255,255,.92); padding: 14px 18px; border-radius: var(--radius-sm); pointer-events: auto; color: var(--ink-2); }
+  .extra { font-size: 14px; color: var(--ink-2); margin: 12px 4px 0; }
+
+  /* ---- classes ---- */
+  .classes { margin-top: 26px; }
+  .classes h2 { font-size: 20px; margin: 0 0 4px; }
+  .classes > p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+  .cls { display: grid; grid-template-columns: 26px 1fr; gap: 4px 10px; padding: 14px 0; border-top: 1px solid var(--rule); }
+  .cls.off { opacity: .55; }
+  .cls input[type=checkbox] { width: 18px; height: 18px; margin-top: 10px; accent-color: var(--ink); }
+  .cls .name {
+    width: 100%; font-weight: 800; font-size: 16px; padding: 6px 8px; margin-left: -8px; border: 1.5px solid transparent;
+    border-radius: var(--radius-sm); background: transparent;
+  }
+  .cls .name:hover { border-color: var(--rule); }
+  .cls .name:focus { border-color: var(--ink); background: #fff; outline: none; }
+  .cls .meta { font-size: 14px; color: var(--ink-2); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+  .mt { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; margin-top: 8px; }
+  .days { display: inline-flex; gap: 3px; }
+  .days button {
+    width: 30px; height: 28px; border-radius: 5px; border: 1.5px solid var(--rule); background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0;
+  }
+  .days button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .mt .t { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .flag { color: var(--orange-ink); font-weight: 600; }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 20px 16px 48px; }
+    header.top { flex-direction: column; gap: 2px; margin-bottom: 20px; }
+    .board { padding: 14px 8px 16px; }
+    .week { grid-template-columns: 40px repeat(var(--cols), 1fr); }
+    .week .gutter span { font-size: 11px; right: 5px; }
+    .blk { padding: 3px 4px; font-size: 10.5px; border-left-width: 3px; left: 2px; right: 2px; }
+    .blk b { font-size: 11px; }
+    .empty-cap { inset: 40px 0 0 40px; }
+  }
+  footer { margin-top: 48px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="wordmark">UIUC <span>Calendar</span></div>
+    <p class="privacy">Your schedule stays in this browser tab. Nothing is uploaded.</p>
+  </header>
+
+  <div class="layout">
+    <section aria-labelledby="h1">
+      <h1 id="h1">Put your classes in your calendar</h1>
+      <p class="lede">Copy your schedule from Student Self-Service, paste it here, and download one file with every class repeating weekly through the term.</p>
+
+      <ol class="steps">
+        <li>Sign in to <a href="https://apps.uillinois.edu/selfservice" target="_blank" rel="noopener">Student Self-Service</a>, then go to <span class="path">Student Services → Class Registration → View Class Schedules</span> and pick your term.</li>
+        <li>Select the whole page (<kbd>Ctrl</kbd>+<kbd>A</kbd>, or <kbd>⌘</kbd>+<kbd>A</kbd> on a Mac), copy it, and paste it below. Text copied from the schedule PDF works too.</li>
+        <li>Check your week, then download the calendar file.</li>
+      </ol>
+
+      <div class="paste" id="pasteBox">
+        <label for="input" class="sr">Your class schedule</label>
+        <textarea id="input" spellcheck="false" placeholder="Paste your schedule here. Each class looks something like:
+
+HCI Applied to Games and Educ CS 498 HCU 3.0 31599 01/19/2027 - 05/05/2027
+Tuesday, Thursday
+02:00 PM - 03:15 PM
+Urbana-Champaign, Siebel Center for Comp Sci, 0220"></textarea>
+        <div class="under">
+          <button class="linkish" id="sampleBtn" type="button">Try a sample schedule</button>
+          <button class="linkish" id="clearBtn" type="button" hidden>Clear</button>
+        </div>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div id="optionsWrap" hidden>
+        <fieldset id="datesBox" hidden>
+          <legend>Class dates</legend>
+          <p class="hint" style="margin:-4px 0 10px">Some classes came without dates. These are used for them.</p>
+          <div class="dates">
+            <label class="opt">First day<input type="date" id="termStart"></label>
+            <label class="opt">Last day<input type="date" id="termEnd"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Calendar options</legend>
+          <label class="opt">Event names
+            <select id="titleStyle">
+              <option value="code-section">CS 498 HCU</option>
+              <option value="code-title">CS 498 – HCI Applied to Games and Educ</option>
+              <option value="title">HCI Applied to Games and Educ</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="skipBreaks" checked>
+            <span>Skip university breaks and holidays<br><span class="hint" id="breakList"></span></span>
+          </label>
+          <label class="opt">Reminder
+            <select id="alarm">
+              <option value="0">None</option>
+              <option value="10">10 minutes before</option>
+              <option value="15">15 minutes before</option>
+              <option value="30">30 minutes before</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <button class="download" id="downloadBtn" type="button">Download calendar file</button>
+        <div class="done" id="done" role="status" aria-live="polite"></div>
+
+        <details class="import" id="importHelp">
+          <summary>How to import it</summary>
+          <h3>Google Calendar</h3>
+          <ol>
+            <li>On a computer, open Google Calendar. Optional but handy: create a new calendar called “Classes” first, so you can hide or delete them all at once.</li>
+            <li>Settings (gear) → <b>Import &amp; export</b>.</li>
+            <li>Choose the file you downloaded, pick the calendar, and click <b>Import</b>.</li>
+          </ol>
+          <h3>Apple Calendar</h3>
+          <ol><li>Double-click the file (or File → Import) and choose a calendar. On iPhone, open the file from Files or Mail and tap <b>Add All</b>.</li></ol>
+          <h3>Outlook</h3>
+          <ol><li>In Outlook on the web: Calendar → <b>Add calendar</b> → <b>Upload from file</b>.</li></ol>
+        </details>
+      </div>
+    </section>
+
+    <section aria-label="Preview">
+      <div class="board">
+        <div class="board-head">
+          <h2 id="weekTitle">Your week</h2>
+          <p id="weekNote"></p>
+        </div>
+        <div class="week" id="week"></div>
+        <p class="extra" id="extra" hidden></p>
+      </div>
+
+      <div class="classes" id="classesWrap" hidden>
+        <h2>Classes</h2>
+        <p>Untick anything you don’t want in the calendar. Click a name to rename it.</p>
+        <div id="classes"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Not affiliated with the University of Illinois. Built as a replacement for the old uiuccalendar.appspot.com, which stopped working when Self-Service changed.
+    Break and holiday dates come from the <a href="https://senate.illinois.edu/academic_calendars/2026-2027ac.pdf">Senate academic calendar</a>. Always double-check against your syllabus.
+  </footer>
+</div>
+
+<script type="text/plain" id="sampleText">View Class Schedules
+Spring 2027 - Urbana-Champaign
+HCI Applied to Games and Educ CS 498 HCU 3.0 31599 01/19/2027 - 05/05/2027
+Tuesday, Thursday
+02:00 PM - 03:15 PM
+Urbana-Champaign, Siebel Center for Comp Sci, 0220
+Kao, Dominic
+Statistics and Probability I STAT 400 AL1 4.0 52117 01/19/2027 - 05/05/2027
+Monday, Wednesday, Friday
+10:00 AM - 10:50 AM
+Urbana-Champaign, Lincoln Hall, 1092
+Stepanov, Alexei
+Statistics and Probability I STAT 400 AD4 0.0 52130 01/19/2027 - 05/05/2027
+Thursday
+03:00 PM - 03:50 PM
+Urbana-Champaign, Altgeld Hall, 147
+Applied Machine Learning CS 441 MLU 3.0 73205 01/19/2027 - 05/05/2027
+TBA
+Online
+Hoiem, Derek
+Intro to Electronics ECE 110 AB2 3.0 36402 01/19/2027 - 05/05/2027
+Tuesday, Thursday
+09:30 AM - 10:50 AM
+Urbana-Champaign, Electrical &amp; Computer Eng Bldg, 1002
+Wednesday
+02:00 PM - 04:50 PM
+Urbana-Champaign, Electrical &amp; Computer Eng Bldg, 1001
+Schmitz, Christopher
+</script>
+
+<script src="schedule.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.UIUCCal;
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('input');
+
+  // Course colors: background, text/edge.
+  var PALETTE = [
+    ['#dfe7f5', '#13294b'], ['#ffe4d4', '#9a3500'], ['#d5efe9', '#0b5249'],
+    ['#ece0f3', '#4f2367'], ['#e9eed3', '#4a5419'], ['#f7dde2', '#7a1f33'], ['#dcecf8', '#0d4a75']
+  ];
+  var ORDER = [1, 2, 3, 4, 5, 6, 0]; // Mon first
+  var SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var TWO = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
+
+  var state = { sections: [], term: '', pastedHtml: null, animate: false };
+
+  // ---------- parsing ----------
+  function runParse() {
+    var text = input.value;
+    $('clearBtn').hidden = !text.trim();
+    if (!text.trim()) { state.sections = []; setStatus(''); render(); return; }
+    var result = C.parse({ text: text });
+    if (state.pastedHtml) {
+      try {
+        var fromHtml = C.parse({ html: state.pastedHtml });
+        if (quality(fromHtml) > quality(result)) result = fromHtml;
+      } catch (e) { /* fall back to text */ }
+    }
+    adopt(result);
+  }
+  function quality(r) {
+    var q = r.sections.length;
+    r.sections.forEach(function (s) { s.meetings.forEach(function (m) { if (m.start && m.days.length) q += 10; }); });
+    return q;
+  }
+  function adopt(result) {
+    var prevNames = {};
+    state.sections.forEach(function (s) { if (s.custom) prevNames[s.crn + s.section] = s.name; });
+    state.sections = result.sections;
+    state.term = result.term || guessTerm(result.sections);
+    state.sections.forEach(function (s, i) {
+      s.color = colorFor(s.code);
+      var key = s.crn + s.section;
+      if (prevNames[key]) { s.name = prevNames[key]; s.custom = true; } else s.name = nameFor(s);
+    });
+    state.animate = true;
+    var n = state.sections.length;
+    var timed = timedSections().length;
+    if (!n) {
+      setStatus(result.notes[0] || 'No classes found in that text. Open View Class Schedules, select the whole page, and copy it again.', true);
+    } else if (result.wrongPage) {
+      setStatus(result.notes[0], true);
+    } else {
+      var msg = 'Found ' + n + ' class' + (n === 1 ? '' : 'es');
+      var untimed = state.sections.filter(function (s) { return s.noTimes; }).length;
+      if (untimed) msg += ' (' + untimed + ' with no set meeting time, like online or TBA, so they’re left out)';
+      setStatus(msg + '.');
+    }
+    $('optionsWrap').hidden = !timed;
+    render();
+  }
+
+  var colorMap = {};
+  function colorFor(code) {
+    if (!(code in colorMap)) colorMap[code] = PALETTE[Object.keys(colorMap).length % PALETTE.length];
+    return colorMap[code];
+  }
+  function nameFor(s) { return C.eventName(s, $('titleStyle').value); }
+  function timedSections() {
+    return state.sections.filter(function (s) { return s.meetings.some(function (m) { return m.start; }); });
+  }
+  function guessTerm(sections) {
+    var d = null;
+    sections.forEach(function (s) { s.meetings.forEach(function (m) { if (m.startDate && !d) d = m.startDate; }); });
+    if (!d) return '';
+    return (d.m <= 4 ? 'Spring ' : d.m <= 7 ? 'Summer ' : 'Fall ') + d.y;
+  }
+  function setStatus(msg, bad) {
+    var el = $('status');
+    el.textContent = msg;
+    el.className = 'status' + (bad ? ' bad' : '');
+  }
+
+  // ---------- dates for classes that came without them ----------
+  function fillMissingDates() {
+    var s = $('termStart').value, e = $('termEnd').value;
+    state.sections.forEach(function (sec) {
+      sec.meetings.forEach(function (m) {
+        if (m.needsDates || !m.startDate) {
+          m.needsDates = true;
+          m.startDate = s ? C.isoToYmd(s) : null;
+          m.endDate = e ? C.isoToYmd(e) : null;
+        }
+      });
+    });
+  }
+  function defaultTermDates() {
+    // Next UIUC term from today, from the Senate calendar.
+    var terms = [['2027-01-19', '2027-05-05'], ['2027-08-23', '2027-12-08'], ['2028-01-18', '2028-05-03']];
+    var today = new Date().toISOString().slice(0, 10);
+    return terms.find(function (t) { return t[1] >= today; }) || terms[terms.length - 1];
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    var needsDates = state.sections.some(function (s) { return s.meetings.some(function (m) { return m.start && (m.needsDates || !m.startDate); }); });
+    $('datesBox').hidden = !needsDates;
+    if (needsDates) {
+      if (!$('termStart').value) { var t = defaultTermDates(); $('termStart').value = t[0]; $('termEnd').value = t[1]; }
+      fillMissingDates();
+    }
+    renderWeek();
+    renderClasses();
+    renderBreaks();
+    $('done').textContent = '';
+    state.animate = false;
+  }
+
+  function weeklyItems() {
+    var items = [];
+    state.sections.forEach(function (s) {
+      if (!s.include) return;
+      s.meetings.forEach(function (m) {
+        if (!m.start || !m.days.length) return;
+        if (m.startDate && m.endDate && C.cmp(m.startDate, m.endDate) === 0) return; // one-off
+        m.days.forEach(function (d) { items.push({ s: s, m: m, day: d }); });
+      });
+    });
+    return items;
+  }
+
+  function renderWeek() {
+    var week = $('week');
+    var items = weeklyItems();
+    var days = [1, 2, 3, 4, 5];
+    items.forEach(function (it) { if (days.indexOf(it.day) < 0) days.push(it.day); });
+    days.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
+
+    var minM = 9 * 60, maxM = 17 * 60;
+    items.forEach(function (it) {
+      minM = Math.min(minM, it.m.start.h * 60 + it.m.start.m);
+      maxM = Math.max(maxM, it.m.end.h * 60 + it.m.end.m);
+    });
+    var h0 = Math.floor(minM / 60), h1 = Math.ceil(maxM / 60);
+    var hourPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour')) || 46;
+    var height = (h1 - h0) * hourPx;
+
+    week.style.setProperty('--cols', days.length);
+    week.innerHTML = '';
+    week.appendChild(el('div', {}, ''));
+    days.forEach(function (d) { week.appendChild(el('div', { class: 'dayhead' }, SHORT[d])); });
+
+    var gutter = el('div', { class: 'gutter', style: 'height:' + height + 'px' });
+    for (var h = h0 + 1; h < h1; h++) {
+      var lab = el('span', { style: 'top:' + ((h - h0) * hourPx) + 'px' }, (h % 12 || 12) + (h < 12 ? ' am' : ' pm'));
+      gutter.appendChild(lab);
+    }
+    week.appendChild(gutter);
+
+    days.forEach(function (d) {
+      var col = el('div', { class: 'col', style: 'height:' + height + 'px' });
+      var mine = items.filter(function (it) { return it.day === d; })
+        .sort(function (a, b) { return mins(a.m.start) - mins(b.m.start); });
+      // Side-by-side lanes, only within groups of classes that actually overlap.
+      var group = [], groupEnd = -1;
+      function closeGroup() {
+        var lanesEnd = [];
+        group.forEach(function (it) {
+          var lane = lanesEnd.findIndex(function (end) { return end <= mins(it.m.start); });
+          if (lane < 0) { lane = lanesEnd.length; lanesEnd.push(0); }
+          lanesEnd[lane] = mins(it.m.end);
+          it.lane = lane;
+        });
+        group.forEach(function (it) { it.lanes = lanesEnd.length; });
+        group = [];
+      }
+      mine.forEach(function (it) {
+        if (group.length && mins(it.m.start) >= groupEnd) closeGroup();
+        group.push(it);
+        groupEnd = Math.max(group.length > 1 ? groupEnd : 0, mins(it.m.end));
+      });
+      closeGroup();
+      mine.forEach(function (it, i) {
+        var top = (mins(it.m.start) - h0 * 60) / 60 * hourPx;
+        var h = (mins(it.m.end) - mins(it.m.start)) / 60 * hourPx;
+        var lanes = it.lanes || 1;
+        var w = 100 / lanes;
+        var blk = el('div', {
+          class: 'blk' + (state.animate ? ' enter' : ''),
+          style: 'top:' + (top + 1) + 'px;height:' + (h - 2) + 'px;background:' + it.s.color[0] + ';color:' + it.s.color[1] +
+            (lanes > 1 ? ';left:calc(' + (w * it.lane) + '% + 2px);right:auto;width:calc(' + w + '% - 4px)' : '') +
+            (state.animate ? ';animation-delay:' + Math.min(i * 40 + ORDER.indexOf(d) * 30, 500) + 'ms' : ''),
+          title: it.s.name + '\n' + C.fmtTime(it.m.start) + '–' + C.fmtTime(it.m.end) + (it.m.building ? '\n' + it.m.building + ' ' + it.m.room : '')
+        });
+        blk.appendChild(el('b', {}, it.s.code));
+        if (h > 34) blk.appendChild(el('div', { class: 't' }, shortTime(it.m.start) + '–' + shortTime(it.m.end)));
+        if (h > 52 && it.m.building) blk.appendChild(el('div', {}, abbrevBuilding(it.m.building) + ' ' + it.m.room));
+        col.appendChild(blk);
+      });
+      week.appendChild(col);
+    });
+
+    if (!items.length) {
+      var cap = el('div', { class: 'empty-cap' });
+      cap.appendChild(el('div', {}, state.sections.length ? 'None of these classes meet at a set weekly time.' : 'Your week fills in here after you paste your schedule.'));
+      week.appendChild(cap);
+    }
+    $('weekTitle').textContent = state.term ? state.term : 'Your week';
+    var classesOn = timedSections().filter(function (s) { return s.include; }).length;
+    $('weekNote').textContent = items.length ? classesOn + ' class' + (classesOn === 1 ? '' : 'es') + ' in the file' : '';
+
+    var oneOffs = 0;
+    state.sections.forEach(function (s) {
+      if (!s.include) return;
+      s.meetings.forEach(function (m) { if (m.start && m.days.length && m.startDate && C.cmp(m.startDate, m.endDate) === 0) oneOffs++; });
+    });
+    $('extra').hidden = !oneOffs;
+    $('extra').textContent = oneOffs ? 'Plus ' + oneOffs + ' one-time meeting' + (oneOffs === 1 ? '' : 's') + ' (they’re in the file, just not shown on the week).' : '';
+  }
+
+  function renderClasses() {
+    var wrap = $('classes');
+    wrap.innerHTML = '';
+    $('classesWrap').hidden = !state.sections.length;
+    state.sections.forEach(function (s) {
+      var row = el('div', { class: 'cls' + (s.include && !s.noTimes ? '' : ' off') });
+      var cb = el('input', { type: 'checkbox', 'aria-label': 'Include ' + s.code + ' ' + s.section });
+      cb.checked = s.include && !s.noTimes;
+      cb.disabled = !!s.noTimes;
+      cb.addEventListener('change', function () { s.include = cb.checked; state.animate = false; renderWeek(); row.classList.toggle('off', !cb.checked); renderBreaks(); });
+      row.appendChild(cb);
+
+      var body = el('div');
+      var name = el('input', { class: 'name', type: 'text', value: s.name, 'aria-label': 'Event name for ' + s.code + ' ' + s.section });
+      name.addEventListener('input', function () { s.name = name.value; s.custom = true; });
+      body.appendChild(name);
+      var meta = el('div', { class: 'meta' });
+      var sw = el('span', { class: 'swatch', style: 'background:' + s.color[1] });
+      meta.appendChild(sw);
+      meta.appendChild(document.createTextNode([s.code + ' ' + s.section, s.title, s.crn ? 'CRN ' + s.crn : '', s.instructor].filter(Boolean).join(', ')));
+      body.appendChild(meta);
+
+      if (s.noTimes) {
+        body.appendChild(el('div', { class: 'mt' }, 'No set meeting time (online or TBA), so it’s not added.'));
+      }
+      s.meetings.forEach(function (m) {
+        if (!m.start) return;
+        var line = el('div', { class: 'mt' });
+        var days = el('span', { class: 'days', role: 'group', 'aria-label': 'Meeting days' });
+        ORDER.forEach(function (d) {
+          var b = el('button', { type: 'button', 'aria-pressed': String(m.days.indexOf(d) >= 0), 'aria-label': C.DAY_NAMES[d], title: C.DAY_NAMES[d] }, TWO[d]);
+          b.addEventListener('click', function () {
+            var i = m.days.indexOf(d);
+            if (i >= 0) m.days.splice(i, 1); else { m.days.push(d); m.days.sort(); }
+            m.needsDays = !m.days.length;
+            b.setAttribute('aria-pressed', String(i < 0));
+            flag.hidden = !m.needsDays;
+            renderWeek(); renderBreaks();
+          });
+          days.appendChild(b);
+        });
+        line.appendChild(days);
+        line.appendChild(el('span', { class: 't' }, C.fmtTime(m.start) + '–' + C.fmtTime(m.end)));
+        if (m.building || m.room) line.appendChild(el('span', {}, [m.building, m.room].filter(Boolean).join(' ')));
+        if (m.startDate && m.endDate) {
+          line.appendChild(el('span', {}, C.cmp(m.startDate, m.endDate) === 0 ? 'on ' + C.fmtDate(m.startDate) : C.fmtDate(m.startDate) + ' to ' + C.fmtDate(m.endDate)));
+        }
+        var flag = el('span', { class: 'flag' }, 'Pick the days this meets');
+        flag.hidden = !!m.days.length;
+        line.appendChild(flag);
+        body.appendChild(line);
+      });
+      row.appendChild(body);
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderBreaks() {
+    // List the breaks that fall inside the included classes' dates.
+    var lo = null, hi = null;
+    state.sections.forEach(function (s) {
+      if (!s.include) return;
+      s.meetings.forEach(function (m) {
+        if (!m.start || !m.startDate) return;
+        if (!lo || C.cmp(m.startDate, lo) < 0) lo = m.startDate;
+        if (!hi || C.cmp(m.endDate, hi) > 0) hi = m.endDate;
+      });
+    });
+    var names = [];
+    if (lo) C.UIUC_BREAKS.forEach(function (b) {
+      var s = C.isoToYmd(b[0]), e = C.isoToYmd(b[1]);
+      if (C.cmp(e, lo) >= 0 && C.cmp(s, hi) <= 0) names.push(b[2] + ' (' + pretty(s) + (b[0] === b[1] ? '' : '–' + (s.m === e.m ? e.d : pretty(e))) + ')');
+    });
+    $('breakList').textContent = names.length ? names.join(', ') : 'No breaks on file for these dates.';
+  }
+
+  // ---------- download ----------
+  function download() {
+    fillMissingDates();
+    var res = C.buildICS(state.sections, {
+      titleStyle: $('titleStyle').value,
+      skipBreaks: $('skipBreaks').checked,
+      alarmMinutes: +$('alarm').value,
+      calName: 'UIUC Classes' + (state.term ? ' – ' + state.term : '')
+    });
+    if (!res.count) { $('done').textContent = 'Nothing to download: no ticked class has days and a time.'; return; }
+    var file = 'uiuc-classes' + (state.term ? '-' + state.term.toLowerCase().replace(/\s+/g, '-') : '') + '.ics';
+    var url = URL.createObjectURL(new Blob([res.ics], { type: 'text/calendar;charset=utf-8' }));
+    var a = el('a', { href: url, download: file });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    $('done').textContent = 'Downloaded ' + file + ' (' + res.count + ' recurring event' + (res.count === 1 ? '' : 's') + '). Next, import it:';
+    $('importHelp').open = true;
+  }
+
+  // ---------- helpers ----------
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (attrs && 'value' in attrs) n.value = attrs.value;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function mins(t) { return t.h * 60 + t.m; }
+  function shortTime(t) { return (t.h % 12 || 12) + ':' + (t.m < 10 ? '0' : '') + t.m; }
+  function pretty(d) { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.m - 1] + ' ' + d.d; }
+  function abbrevBuilding(b) {
+    return b.replace(/Siebel Center for Comp Sci/i, 'Siebel').replace(/Electrical & Computer Eng Bldg/i, 'ECEB')
+      .replace(/Grainger Engineering Library/i, 'Grainger').replace(/ Hall$/, ' Hall').replace(/Natural History Building/i, 'NHB');
+  }
+
+  // ---------- events ----------
+  var timer;
+  input.addEventListener('paste', function (e) {
+    var cd = e.clipboardData;
+    state.pastedHtml = cd && cd.getData('text/html') || null;
+    if (state.pastedHtml && state.pastedHtml.length > 5e6) state.pastedHtml = null;
+  });
+  input.addEventListener('input', function (e) {
+    if (e.inputType && e.inputType !== 'insertFromPaste' && e.inputType !== 'insertFromDrop') state.pastedHtml = null;
+    clearTimeout(timer);
+    timer = setTimeout(runParse, e.inputType === 'insertFromPaste' ? 0 : 250);
+  });
+  $('sampleBtn').addEventListener('click', function () {
+    var tmp = document.createElement('textarea');
+    tmp.innerHTML = $('sampleText').textContent;
+    input.value = tmp.value;
+    state.pastedHtml = null;
+    runParse();
+  });
+  $('clearBtn').addEventListener('click', function () {
+    input.value = ''; state.pastedHtml = null; runParse(); input.focus();
+  });
+  $('titleStyle').addEventListener('change', function () {
+    state.sections.forEach(function (s) { if (!s.custom) s.name = nameFor(s); });
+    renderClasses();
+  });
+  $('termStart').addEventListener('change', render);
+  $('termEnd').addEventListener('change', render);
+  $('downloadBtn').addEventListener('click', download);
+
+  // Dropping a saved page or a .txt onto the box.
+  var box = $('pasteBox');
+  ['dragenter', 'dragover'].forEach(function (t) { box.addEventListener(t, function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); box.classList.add('drag'); } }); });
+  ['dragleave', 'drop'].forEach(function (t) { box.addEventListener(t, function () { box.classList.remove('drag'); }); });
+  box.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files[0];
+    if (!f) return;
+    e.preventDefault();
+    if (/\.pdf$/i.test(f.name)) { setStatus('Open the PDF, select all its text, and paste it here instead.', true); return; }
+    f.text().then(function (txt) {
+      if (/\.(html?|mhtml?)$/i.test(f.name)) {
+        state.pastedHtml = txt;
+        input.value = C.htmlToText(txt);
+      } else { state.pastedHtml = null; input.value = txt; }
+      runParse();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
