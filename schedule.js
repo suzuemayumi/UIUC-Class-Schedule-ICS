@@ -1,3 +1,4 @@
+
 /*
  * UIUC Calendar — schedule parser and .ics builder.
  *
@@ -361,6 +362,8 @@
   // PDFs often hand over a time in pieces ("02:00 PM", "-", "03:15 PM"), wrap it, or put it on
   // the same line as the days. Rejoin each date range and time range and give it its own line.
   var INVISIBLE_RE = /[\u200b-\u200d\u2060\ufeff\u00ad]/g;
+  // The schedule PDF writes times as "11 : 00 AM"; close up the colon.
+  function tidyTimes(s) { return s.replace(/\b(\d{1,2})[ \t]*:[ \t]*(\d{2})\b/g, '$1:$2'); }
   function separateRanges(s) {
     var T = '\\d{1,2}:\\d{2}\\s*[AaPp]\\.?\\s*[Mm]\\.?';
     var D = '\\d{1,2}/\\d{1,2}/\\d{4}';
@@ -521,7 +524,7 @@
       }
       out += it.str;
     });
-    return clean(out.replace(/ ?\t ?/g, '\t')).replace(/ ?\t ?/g, '\t');
+    return tidyTimes(clean(out.replace(/ ?\t ?/g, '\t')).replace(/ ?\t ?/g, '\t'));
   }
 
   // Long cells wrap in the PDF ("Urbana-Champaign, Siebel Center" / "for Comp Sci, 0220").
@@ -574,7 +577,10 @@
         if (found.filter(Boolean).length >= 4 && found[3]) {
           cols = COLS.map(function (c, k) { return { key: c.key, x: found[k] ? found[k].x : null }; }).filter(function (c) { return c.x != null; })
             .sort(function (a, b) { return a.x - b.x; });
-          headerAt = i + near.length - 1;
+          headerAt = i;
+          near.forEach(function (l, k) {
+            if (l.items.some(function (r) { return /^(Title|Course|Details|Credit|Hours|CRN|Meeting|Times)\b/i.test(clean(r.str)); })) headerAt = i + k;
+          });
           break;
         }
       }
@@ -632,7 +638,7 @@
   }
 
   function parseAny(text) {
-    text = String(text || '').replace(INVISIBLE_RE, '');
+    text = tidyTimes(String(text || '').replace(INVISIBLE_RE, ''));
     var a = parseText(text);
     var b = parseClassSchedules(text);
     var best = score(b) > score(a) ? b : a;
