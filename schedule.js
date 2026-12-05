@@ -1,4 +1,3 @@
-
 /*
  * UIUC Calendar — schedule parser and .ics builder.
  *
@@ -339,11 +338,11 @@
   // ---------- "View Class Schedules" (Class Registration → View Class Schedules) ----------
   //
   // One class looks like this, whether copied from the page or from its PDF:
-  //   HCI Applied to Games and Educ CS 498 HCU 3.0 31599 01/19/2027 - 05/05/2027
-  //   Tuesday, Thursday
-  //   02:00 PM - 03:15 PM
-  //   Urbana-Champaign, Siebel Center for Comp Sci, 0220
-  //   Kao, Dominic
+  //   Ocean Acoustics PHYS 287 AL1 4.0 48213 01/19/2027 - 05/05/2027
+  //   Monday, Wednesday, Friday
+  //   09:00 AM - 09:50 AM
+  //   Urbana-Champaign, Loomis Laboratory, 141
+  //   Lindqvist, Mara
   // Cells may also arrive tab-separated, and long titles may wrap onto the line above.
 
   var CLASS_ANCHOR_RE = /\b([A-Z]{2,5})\s+(\d{3})\s*,?\s+([A-Z0-9]{1,5})\s+(\d{1,2}(?:\.\d{1,2})?)\s+(\d{5})\b/g;
