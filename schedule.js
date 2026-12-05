@@ -661,13 +661,14 @@
 
   // ---------- naming ----------
 
+  // Event names. Default: "CS 100 - Computer Science Orientation".
   function eventName(sec, style) {
-    var type = sec.type || '';
+    var title = sec.title || '';
     switch (style) {
-      case 'code-section': return sec.code + ' ' + sec.section;
-      case 'code-title': return sec.code + (sec.title ? ' \u2013 ' + sec.title : '');
-      case 'title': return sec.title || sec.code;
-      default: return sec.code + (type ? ' ' + type : ' ' + sec.section);
+      case 'title-code': return title ? title + ' - ' + sec.code : sec.code;   // Computer Science Orientation - CS 100
+      case 'title': return title || sec.code;                                  // Computer Science Orientation
+      case 'code-section': return sec.code + ' ' + sec.section;                // CS 100 AL1
+      default: return title ? sec.code + ' - ' + title : sec.code;             // CS 100 - Computer Science Orientation
     }
   }
 
