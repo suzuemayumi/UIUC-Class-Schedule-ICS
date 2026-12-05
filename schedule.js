@@ -345,7 +345,7 @@
   //   Kao, Dominic
   // Cells may also arrive tab-separated, and long titles may wrap onto the line above.
 
-  var CLASS_ANCHOR_RE = /\b([A-Z]{2,5})\s+(\d{3})\s+([A-Z0-9]{1,5})\s+(\d{1,2}(?:\.\d{1,2})?)\s+(\d{5})\b/g;
+  var CLASS_ANCHOR_RE = /\b([A-Z]{2,5})\s+(\d{3})\s*,?\s+([A-Z0-9]{1,5})\s+(\d{1,2}(?:\.\d{1,2})?)\s+(\d{5})\b/g;
   var DAYS_LINE_RE = /^(?:(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sun|Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat)s?[\s,&]*)+$/i;
   var LETTER_DAYS_RE = /^[MTWRFSU]{1,7}$/;
   var NAME_RE = /^[A-Z][A-Za-z'\u2019. -]{0,40},\s*[A-Z][A-Za-z'\u2019. -]{0,40}(?:\s*\((?:P|Primary)\))?$/;
@@ -457,6 +457,147 @@
     return { sections: sections, notes: [], term: (text.match(/\b(Fall|Spring|Summer|Winter)\s+(20\d\d)\b/) || [''])[0] };
   }
 
+  // ---------- schedule PDF (View Class Schedules → download in the top right) ----------
+  //
+  // pages: [{ height, items: [{ str, x, y, w }] }] from PDF.js getTextContent()
+  // (x, y = bottom-left of each text run, in PDF units). The table's header row is
+  //   Title | Course Details | Credit Hours | CRN | Meeting Times
+  // Each class is read column by column, so wrapped titles and multi-line meeting
+  // cells stay together, then written out in the same shape as copied text:
+  //   <title>  <course details>  <credits>  <crn>
+  //   <meeting times, one line per line>
+
+  var COLS = [
+    { key: 'title', re: /^Title\b/i },
+    { key: 'course', re: /^Course\b/i },
+    { key: 'credits', re: /^Credit\b/i },
+    { key: 'crn', re: /^CRN\b/i },
+    { key: 'meet', re: /^Meeting\b/i }
+  ];
+
+  function linesOf(items) {
+    // Group text runs into visual lines (top-down), each sorted left to right.
+    var sorted = items.slice().sort(function (a, b) { return a.top - b.top || a.x - b.x; });
+    var lines = [];
+    sorted.forEach(function (it) {
+      var line = lines[lines.length - 1];
+      if (line && Math.abs(it.top - line.top) <= Math.max(2, it.h * 0.45)) line.items.push(it);
+      else lines.push({ top: it.top, items: [it] });
+    });
+    lines.forEach(function (l) { l.items.sort(function (a, b) { return a.x - b.x; }); });
+    return lines;
+  }
+  function joinRuns(items) {
+    // Runs close together are one phrase; a wide gap means a new cell or field.
+    var out = '';
+    items.forEach(function (it, i) {
+      if (i) {
+        var prev = items[i - 1];
+        var gap = it.x - (prev.x + prev.w);
+        out += gap > Math.max(8, it.h * 1.2) ? '\t' : (gap > 0.5 || !/\s$/.test(out) ? ' ' : '');
+      }
+      out += it.str;
+    });
+    return clean(out.replace(/ ?\t ?/g, '\t')).replace(/ ?\t ?/g, '\t');
+  }
+
+  // Long cells wrap in the PDF ("Urbana-Champaign, Siebel Center" / "for Comp Sci, 0220").
+  // Put each wrapped piece back onto the line it belongs to.
+  function meetingKind(t) {
+    if (new RegExp('^' + DATE + '\\s*(?:--|-|\u2013|\u2014|to)\\s*' + DATE + '$').test(t)) return 'dates';
+    if (new RegExp('^' + TIME_RANGE_RE.source + '$').test(t)) return 'time';
+    if (DAYS_LINE_RE.test(t)) return 'days';
+    if (/^(TBA|TBD|ARR|Arranged|Online)$/i.test(t)) return 'tba';
+    if (CAMPUS_RE.test(t)) return 'location';
+    if (NAME_RE.test(t)) return 'name';
+    return '';
+  }
+  function stitchMeetingLines(lines) {
+    var out = [], kinds = [];
+    [].concat.apply([], lines.map(function (l) { return l.split('\t'); })).map(clean).filter(Boolean).forEach(function (t) {
+      var k = meetingKind(t);
+      var i = out.length - 1;
+      var prevKind = i >= 0 ? kinds[i] : null;
+      var openLocation = prevKind === 'location' && (out[i].match(/,/g) || []).length < 2;
+      var openDays = prevKind === 'days' && /[,&]$/.test(out[i]);
+      var afterTime = prevKind === 'time' && !k;  // a location that doesn't start with a campus name
+      if (i >= 0 && (openDays || (openLocation && k !== 'dates' && k !== 'time' && k !== 'days') || (!k && prevKind === 'location'))) {
+        out[i] += ' ' + t;
+        if (openDays) kinds[i] = DAYS_LINE_RE.test(out[i]) ? 'days' : '';
+      } else {
+        out.push(t);
+        kinds.push(afterTime ? 'location' : k);
+      }
+    });
+    return out;
+  }
+
+  function pdfPagesToText(pages) {
+    var out = [];
+    var cols = null;
+    pages.forEach(function (page) {
+      var items = page.items.filter(function (it) { return it.str && it.str.trim(); }).map(function (it) {
+        var h = it.h || 8;
+        return { str: it.str.replace(/\s+/g, ' '), x: it.x, w: it.w || it.str.length * h * 0.5, h: h, top: page.height - it.y - h };
+      });
+      var lines = linesOf(items);
+
+      // Find the header row (it may wrap, e.g. "Credit" over "Hours").
+      var headerAt = -1;
+      for (var i = 0; i < lines.length; i++) {
+        var near = lines.slice(i, i + 3).filter(function (l) { return l.top - lines[i].top < 24; });
+        var runs = [].concat.apply([], near.map(function (l) { return l.items; }));
+        var found = COLS.map(function (c) { return runs.find(function (r) { return c.re.test(clean(r.str)); }); });
+        if (found.filter(Boolean).length >= 4 && found[3]) {
+          cols = COLS.map(function (c, k) { return { key: c.key, x: found[k] ? found[k].x : null }; }).filter(function (c) { return c.x != null; })
+            .sort(function (a, b) { return a.x - b.x; });
+          headerAt = i + near.length - 1;
+          break;
+        }
+      }
+      if (!cols) { lines.forEach(function (l) { out.push(joinRuns(l.items)); }); return; }
+
+      var body = lines.slice(headerAt + 1);
+      var colOf = function (it) {
+        var k = 0;
+        for (var c = 0; c < cols.length; c++) if (it.x >= cols[c].x - 4) k = c;
+        return cols[k].key;
+      };
+      // A class starts on the line where the CRN column holds a five-digit number.
+      var starts = [];
+      body.forEach(function (l, idx) {
+        if (l.items.some(function (it) { return colOf(it) === 'crn' && /^\d{5}$/.test(clean(it.str)); })) starts.push(idx);
+      });
+      // Line spacing, to spot where the table ends (a big gap, then footer text).
+      var gaps = [];
+      for (var g = 1; g < body.length; g++) gaps.push(body[g].top - body[g - 1].top);
+      gaps.sort(function (a, b) { return a - b; });
+      var step = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 12;
+
+      starts.forEach(function (s, n) {
+        var end = n + 1 < starts.length ? starts[n + 1] : body.length;
+        // Cells are top-aligned: a class runs from its CRN line to the next class's.
+        var cell = { title: [], course: [], credits: [], crn: [], meet: [] };
+        for (var j = s; j < end; j++) {
+          if (j > s && body[j].top - body[j - 1].top > Math.max(step * 3, 30)) break; // end of table
+          var byCol = {};
+          body[j].items.forEach(function (it) { (byCol[colOf(it)] = byCol[colOf(it)] || []).push(it); });
+          Object.keys(byCol).forEach(function (k) { cell[k].push(joinRuns(byCol[k])); });
+        }
+        var j1 = function (a) { return clean(a.join(' ')); };
+        out.push([j1(cell.title), j1(cell.course), j1(cell.credits), j1(cell.crn)].join('\t'));
+        stitchMeetingLines(cell.meet).forEach(function (t) { out.push(t); });
+      });
+      // Keep the term name from above the table ("Spring 2027"); it labels the calendar.
+      lines.slice(0, Math.max(0, headerAt)).some(function (l) {
+        var t = joinRuns(l.items).match(/\b(Fall|Spring|Summer|Winter)\s+20\d\d\b/);
+        if (t && out[0] !== t[0]) out.unshift(t[0]);
+        return !!t;
+      });
+    });
+    return out.join('\n');
+  }
+
   function score(r) {
     var s = 0;
     r.sections.forEach(function (sec) {
@@ -473,8 +614,8 @@
     if (!best.sections.length || best.sections.every(function (s) { return s.noTimes; })) {
       // The "View Registration Information" list: "CS 441, MLU  Applied Machine Learning  3  73205 …"
       if (/\b[A-Z]{2,5}\s+\d{3}[A-Z]?,\s*[A-Z0-9]{1,5}\b[^\n]*\b\d{5}\b/.test(text)) {
-        best.notes = ['This looks like the class list from View Registration Information, which has no meeting days or times. ' +
-          'Copy from Class Registration \u2192 View Class Schedules instead.'];
+        best.notes = ['That\u2019s the class list, which doesn\u2019t include meeting days or times. ' +
+          'Download the schedule PDF instead (the download button in the top right of your schedule in View Class Schedules) and drop it here.'];
         best.wrongPage = true;
       }
     }
@@ -637,7 +778,7 @@
     parse: parse, parseText: parseText, htmlToText: htmlToText, buildICS: buildICS, eventName: eventName,
     occurrences: occurrences, breakDates: breakDates, UIUC_BREAKS: UIUC_BREAKS,
     DAY_NAMES: DAY_NAMES, DAY_LETTERS: DAY_LETTERS, fmtTime: fmtTime, fmtDate: fmtDate,
-    weekday: weekday, cmp: cmp, ymdStr: ymdStr, isoToYmd: isoToYmd
+    weekday: weekday, cmp: cmp, ymdStr: ymdStr, isoToYmd: isoToYmd, pdfPagesToText: pdfPagesToText
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.UIUCCal = api;

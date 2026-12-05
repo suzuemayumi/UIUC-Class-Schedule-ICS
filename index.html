@@ -52,6 +52,22 @@
   }
   .path { font-weight: 600; }
 
+  .drop {
+    border: 2px dashed #9eabc0; border-radius: var(--radius-lg); background: var(--card);
+    padding: 26px 20px; text-align: center; transition: border-color .15s, background-color .15s;
+  }
+  .drop.over { border-color: var(--orange); background: #fff7f2; }
+  .drop.has-file { border-style: solid; border-color: var(--rule); }
+  .drop-main { margin: 0 0 12px; font-size: 17px; }
+  .drop-file { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); word-break: break-all; }
+  .choose {
+    padding: 10px 18px; border-radius: var(--radius-sm); border: 1.5px solid var(--ink); background: #fff;
+    font-weight: 800; cursor: pointer;
+  }
+  .choose:hover { background: var(--ink); color: #fff; }
+  details.pastebox { margin-top: 14px; font-size: 15px; }
+  details.pastebox summary { cursor: pointer; color: var(--ink-2); }
+  details.pastebox textarea { margin-top: 10px; }
   .paste { position: relative; }
   textarea {
     width: 100%; min-height: 180px; resize: vertical; padding: 14px; border-radius: var(--radius-sm);
@@ -166,27 +182,37 @@
   <div class="layout">
     <section aria-labelledby="h1">
       <h1 id="h1">Put your classes in your calendar</h1>
-      <p class="lede">Copy your schedule from Student Self-Service, paste it here, and download one file with every class repeating weekly through the term.</p>
+      <p class="lede">Drop in your schedule PDF from Student Self-Service and get one calendar file with every class, repeating weekly through the term.</p>
 
       <ol class="steps">
-        <li>Sign in to <a href="https://apps.uillinois.edu/selfservice" target="_blank" rel="noopener">Student Self-Service</a>, then go to <span class="path">Student Services → Class Registration → View Class Schedules</span> and pick your term.</li>
-        <li>Select the whole page (<kbd>Ctrl</kbd>+<kbd>A</kbd>, or <kbd>⌘</kbd>+<kbd>A</kbd> on a Mac), copy it, and paste it below. Text copied from the schedule PDF works too.</li>
+        <li>Sign in to <a href="https://apps.uillinois.edu/selfservice" target="_blank" rel="noopener">Student Self-Service</a>, then go to <span class="path">Student Services → Class Registration → View Class Schedules</span> and click the schedule for your term.</li>
+        <li>Download the schedule as a PDF with the button in the top right.</li>
+        <li>Drop the PDF below. It’s read right here in your browser and never leaves your computer.</li>
         <li>Check your week, then download the calendar file.</li>
       </ol>
 
-      <div class="paste" id="pasteBox">
-        <label for="input" class="sr">Your class schedule</label>
-        <textarea id="input" spellcheck="false" placeholder="Paste your schedule here. Each class looks something like:
+      <div class="drop" id="dropZone">
+        <input type="file" id="pdfInput" accept="application/pdf,.pdf" class="sr" tabindex="-1">
+        <p class="drop-main"><b>Drop your schedule PDF here</b></p>
+        <button type="button" class="choose" id="chooseBtn">Choose PDF</button>
+        <p class="drop-file" id="fileName" hidden></p>
+      </div>
+      <div class="under">
+        <button class="linkish" id="sampleBtn" type="button">Try a sample schedule</button>
+        <button class="linkish" id="clearBtn" type="button" hidden>Start over</button>
+      </div>
+      <details class="pastebox" id="pasteDetails">
+        <summary>Or paste the text instead</summary>
+        <div class="paste" id="pasteBox">
+          <label for="input" class="sr">Your class schedule as text</label>
+          <textarea id="input" spellcheck="false" placeholder="Paste the text from the schedule PDF. Each class looks something like:
 
 HCI Applied to Games and Educ CS 498 HCU 3.0 31599 01/19/2027 - 05/05/2027
 Tuesday, Thursday
 02:00 PM - 03:15 PM
 Urbana-Champaign, Siebel Center for Comp Sci, 0220"></textarea>
-        <div class="under">
-          <button class="linkish" id="sampleBtn" type="button">Try a sample schedule</button>
-          <button class="linkish" id="clearBtn" type="button" hidden>Clear</button>
         </div>
-      </div>
+      </details>
       <div class="status" id="status" role="status" aria-live="polite"></div>
 
       <div id="optionsWrap" hidden>
@@ -317,6 +343,7 @@ Schmitz, Christopher
   function runParse() {
     var text = input.value;
     $('clearBtn').hidden = !text.trim();
+    if (!text.trim()) { $('fileName').hidden = true; $('dropZone').classList.remove('has-file'); }
     if (!text.trim()) { state.sections = []; setStatus(''); render(); return; }
     var result = C.parse({ text: text });
     if (state.pastedHtml) {
@@ -346,7 +373,9 @@ Schmitz, Christopher
     var n = state.sections.length;
     var timed = timedSections().length;
     if (!n) {
-      setStatus(result.notes[0] || 'No classes found in that text. Open View Class Schedules, select the whole page, and copy it again.', true);
+      setStatus(result.notes[0] || (state.fromPdf
+        ? 'No classes found in that PDF. Make sure it’s the schedule PDF from View Class Schedules (it has a table with Title, Course Details, Credit Hours, CRN and Meeting Times).'
+        : 'No classes found in that text. Download the schedule PDF from View Class Schedules and drop it here instead.'), true);
     } else if (result.wrongPage) {
       setStatus(result.notes[0], true);
     } else {
@@ -645,10 +674,13 @@ Schmitz, Christopher
     tmp.innerHTML = $('sampleText').textContent;
     input.value = tmp.value;
     state.pastedHtml = null;
+    $('fileName').hidden = false;
+    $('fileName').textContent = 'Sample schedule (made-up)';
+    $('dropZone').classList.add('has-file');
     runParse();
   });
   $('clearBtn').addEventListener('click', function () {
-    input.value = ''; state.pastedHtml = null; runParse(); input.focus();
+    input.value = ''; state.pastedHtml = null; runParse(); $('chooseBtn').focus();
   });
   $('titleStyle').addEventListener('change', function () {
     state.sections.forEach(function (s) { if (!s.custom) s.name = nameFor(s); });
@@ -658,22 +690,76 @@ Schmitz, Christopher
   $('termEnd').addEventListener('change', render);
   $('downloadBtn').addEventListener('click', download);
 
-  // Dropping a saved page or a .txt onto the box.
-  var box = $('pasteBox');
-  ['dragenter', 'dragover'].forEach(function (t) { box.addEventListener(t, function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); box.classList.add('drag'); } }); });
-  ['dragleave', 'drop'].forEach(function (t) { box.addEventListener(t, function () { box.classList.remove('drag'); }); });
-  box.addEventListener('drop', function (e) {
-    var f = e.dataTransfer && e.dataTransfer.files[0];
-    if (!f) return;
-    e.preventDefault();
-    if (/\.pdf$/i.test(f.name)) { setStatus('Open the PDF, select all its text, and paste it here instead.', true); return; }
-    f.text().then(function (txt) {
-      if (/\.(html?|mhtml?)$/i.test(f.name)) {
-        state.pastedHtml = txt;
-        input.value = C.htmlToText(txt);
-      } else { state.pastedHtml = null; input.value = txt; }
+  // ---------- the schedule PDF ----------
+  var pdfjsReady = null;
+  function loadPdfjs() {
+    if (!pdfjsReady) {
+      pdfjsReady = import('./vendor/pdfjs/pdf.min.mjs').then(function (pdfjs) {
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', location.href).href;
+        return pdfjs;
+      });
+      pdfjsReady.catch(function () { pdfjsReady = null; });
+    }
+    return pdfjsReady;
+  }
+  async function readPdf(file) {
+    var zone = $('dropZone');
+    $('fileName').hidden = false;
+    $('fileName').textContent = file.name;
+    zone.classList.add('has-file');
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+      setStatus('That isn’t a PDF. Download the schedule PDF from View Class Schedules and drop that file here.', true);
+      return;
+    }
+    setStatus('Reading ' + file.name + '…');
+    try {
+      var pdfjs = await loadPdfjs();
+      var task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, enableXfa: false });
+      var doc = await task.promise;
+      var pages = [];
+      for (var i = 1; i <= Math.min(doc.numPages, 20); i++) {
+        var page = await doc.getPage(i);
+        var view = page.getViewport({ scale: 1 });
+        var content = await page.getTextContent();
+        pages.push({ height: view.height, items: content.items.map(function (it) {
+          return { str: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: it.height || Math.abs(it.transform[3]) };
+        }) });
+      }
+      task.destroy();
+      var text = C.pdfPagesToText(pages);
+      input.value = text;
+      state.pastedHtml = null;
+      state.fromPdf = true;
       runParse();
-    });
+      state.fromPdf = false;
+      if (!text.trim()) setStatus('That PDF has no readable text (it may be a scanned image). Download the schedule PDF again from View Class Schedules.', true);
+    } catch (e) {
+      console.error(e);
+      setStatus(location.protocol === 'file:'
+        ? 'Couldn’t open the PDF reader. Opened straight from your computer, the page can’t load it: use the GitHub Pages site, or run a local web server (see the README).'
+        : /password/i.test(e && e.name || '') ? 'That PDF is password-protected. Download it again from View Class Schedules.'
+        : 'Couldn’t read that PDF. Make sure it’s the schedule PDF from View Class Schedules.', true);
+    }
+  }
+  $('chooseBtn').addEventListener('click', function () { $('pdfInput').click(); });
+  $('pdfInput').addEventListener('change', function () {
+    var f = $('pdfInput').files[0];
+    if (f) readPdf(f);
+    $('pdfInput').value = '';
+  });
+  // Drop anywhere on the page.
+  var dragDepth = 0;
+  function hasFiles(e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+  document.addEventListener('dragenter', function (e) { if (hasFiles(e)) { e.preventDefault(); dragDepth++; $('dropZone').classList.add('over'); } });
+  document.addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener('dragleave', function (e) { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('dropZone').classList.remove('over'); } });
+  document.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    $('dropZone').classList.remove('over');
+    var f = e.dataTransfer.files[0];
+    if (f) readPdf(f);
   });
 
   render();

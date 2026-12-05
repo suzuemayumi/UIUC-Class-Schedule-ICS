@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const C = require('../../../Downloads/uiuc-calendar/schedule.js');
+const C = require('../schedule.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'samples', f), 'utf8');
 
 // View Class Schedules (the main way in)
@@ -24,6 +24,21 @@ assert.strictEqual(byCrn['61111'].meetings[0].startDate.m, 3, 'second-half class
 let ics = C.buildICS(r.sections, {}).ics;
 assert.ok(ics.includes('RRULE:FREQ=WEEKLY;WKST=SU;BYDAY=TU,TH;UNTIL=20270506T055959Z'));
 assert.ok(ics.includes('EXDATE;TZID=America/Chicago:20270316T140000,20270318T140000'), 'spring break skipped');
+
+// Text read out of the schedule PDF (samples/sample-schedule.pdf, via PDF.js)
+const pdfPages = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample-schedule-pdf-text.json'), 'utf8'));
+r = C.parse({ text: C.pdfPagesToText(pdfPages) });
+const pdf = Object.fromEntries(r.sections.map(s => [s.crn, s]));
+assert.strictEqual(r.sections.length, 7);
+assert.strictEqual(r.term, 'Spring 2027');
+assert.strictEqual(pdf['31599'].title, 'HCI Applied to Games and Educ');
+assert.strictEqual(pdf['31599'].meetings[0].building, 'Siebel Center for Comp Sci', 'wrapped room line rejoined');
+assert.strictEqual(pdf['31599'].meetings[0].room, '0220');
+assert.strictEqual(pdf['73205'].title, 'Applied Machine Learning', 'no stray text in titles');
+assert.ok(pdf['73205'].noTimes);
+assert.strictEqual(pdf['36402'].meetings.length, 2);
+assert.strictEqual(pdf['70696'].meetings[0].startDate.m, 3, 'class on the second page, second 8 weeks');
+assert.ok(!JSON.stringify(r.sections).includes('Jane'), 'student name is not picked up');
 
 // View Registration Information list alone has no times
 r = C.parse({ text: 'CS 441, MLU\tApplied Machine Learning\t3\t73205\tOnline\tStandard Letter\tFull Term\t11/02/2026\tRegistered\t**Web Registered**11/02/2026' });
