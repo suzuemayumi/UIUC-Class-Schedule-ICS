@@ -1,155 +1,38 @@
-View Registration Information
-Look up a Schedule
-Term: Spring 2027
-
-Class Schedule for Spring 2027
-Title	Details	Hours	CRN	Schedule Type	Grade Mode	Level	Part of Term	Campus	Date	Status
-Data Structures	CS 225, AL1	4	35917	Lecture	Standard Letter	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/03/2026	**Web Registered**
-Data Structures	CS 225, AYB	0	35922	Laboratory-Discussion	Standard Letter	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/03/2026	**Web Registered**
-Calculus III	MATH 241, BL1	4	40112	Lecture	Standard Letter	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/03/2026	**Web Registered**
-Calculus III	MATH 241, BD3	0	40127	Discussion/Recitation	Standard Letter	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/03/2026	**Web Registered**
-Writing and Research	RHET 105, C4	4	52310	Lecture-Discussion	Standard Letter	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/03/2026	**Web Registered**
-Engineering Orientation	ENG 100, OL1	0	60001	Online	Credit/No Credit	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/03/2026	**Web Registered**
-Data Science Discovery	STAT 107, AL1	4	61875	Lecture	Standard Letter	Undergrad - Urbana-Champaign	1	Urbana-Champaign	11/05/2026	Web Dropped
-Records: 7
-
-    Schedule
-    Schedule Details
-
-Class Schedule for Spring 2027
-Data Structures | Computer Science 225 Section AL1 | Class Begin: 01/19/2027 | Class End: 05/05/2027
-Registered
-01/19/2027 -- 05/05/2027
-Monday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   10:00 AM - 10:50 AM Type: Lecture Location: Urbana-Champaign Building: Siebel Center for Comp Sci Room: 1404
-01/19/2027 -- 05/05/2027
+Spring 2027
+Ocean Acoustics	PHYS 287 AL1	4.0	48213
+01/19/2027 - 05/05/2027
+Monday, Wednesday, Friday
+09 : 00 AM - 09 : 50 AM
+Urbana-Champaign, Loomis Laboratory, 141
+Lindqvist, Mara
+Ocean Acoustics	PHYS 287 ADC	0.0	48230
+01/19/2027 - 05/05/2027
 Wednesday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   10:00 AM - 10:50 AM Type: Lecture Location: Urbana-Champaign Building: Siebel Center for Comp Sci Room: 1404
-01/19/2027 -- 05/05/2027
-Friday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   10:00 AM - 10:50 AM Type: Lecture Location: Urbana-Champaign Building: Siebel Center for Comp Sci Room: 1404
-Instructor: Rivera, Ana (Primary)
-CRN: 35917
-Data Structures | Computer Science 225 Section AYB | Class Begin: 01/19/2027 | Class End: 05/05/2027
-Registered
-01/19/2027 -- 05/05/2027
+03 : 00 PM - 03 : 50 PM
+Urbana-Champaign, Loomis Laboratory, 222
+Data Stories with Python	STAT 233 AL2	3.0	59902
+01/19/2027 - 05/05/2027
+Tuesday, Thursday
+12 : 30 PM - 01 : 45 PM
+Urbana-Champaign, Lincoln Hall, 1000
+Okafor, Bea
+Tran, Will
+Robot Kitchen Lab	ECE 196 AB1	3.0	37418
+01/19/2027 - 05/05/2027
+Tuesday
+10 : 00 AM - 10 : 50 AM
+Urbana-Champaign, Electrical & Computer Eng Bldg, 1013
+01/19/2027 - 05/05/2027
 Thursday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   04:00 PM - 05:50 PM Type: Laboratory-Discussion Location: Urbana-Champaign Building: Siebel Center for Comp Sci Room: 0218
-No specified Instructor
-CRN: 35922
-Calculus III | Mathematics 241 Section BL1 | Class Begin: 01/19/2027 | Class End: 05/05/2027
-Registered
-01/19/2027 -- 05/05/2027
-Tuesday,Thursday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   09:30 AM - 10:50 AM Type: Lecture Location: Urbana-Champaign Building: Altgeld Hall Room: 314
-Instructor: Okafor, Daniel (Primary)
-CRN: 40112
-Calculus III | Mathematics 241 Section BD3 | Class Begin: 01/19/2027 | Class End: 05/05/2027
-Registered
-01/19/2027 -- 05/05/2027
-Wednesday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   01:00 PM - 01:50 PM Type: Discussion/Recitation Location: Urbana-Champaign Building: Altgeld Hall Room: 145
-Instructor: Chen, Lucy (Primary)
-CRN: 40127
-Writing and Research | Rhetoric 105 Section C4 | Class Begin: 01/19/2027 | Class End: 05/05/2027
-Registered
-01/19/2027 -- 05/05/2027
-Monday,Wednesday,Friday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   11:00 AM - 11:50 AM Type: Lecture-Discussion Location: Urbana-Champaign Building: English Building Room: 108
-Instructor: Patel, Meera (Primary)
-CRN: 52310
-Engineering Orientation | Engineering 100 Section OL1 | Class Begin: 01/19/2027 | Class End: 03/12/2027
-Registered
-01/19/2027 -- 03/12/2027
-
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   Type: Online Location: Online Building: None Room: None
-No specified Instructor
-CRN: 60001
-Data Science Discovery | Statistics 107 Section AL1 | Class Begin: 01/19/2027 | Class End: 05/05/2027
-Web Dropped
-01/19/2027 -- 05/05/2027
-Tuesday,Thursday
-
-    S
-    M
-    T
-    W
-    T
-    F
-    S
-
-   02:00 PM - 03:15 PM Type: Lecture Location: Urbana-Champaign Building: Lincoln Hall Room: 1092
-Instructor: Nguyen, Tom (Primary)
-CRN: 61875
+02 : 00 PM - 04 : 50 PM
+Urbana-Champaign, Electrical & Computer Eng Bldg, 1015
+Vasquez, Rosa
+History of Board Games	HIST 142 ONL	3.0	70455
+01/19/2027 - 05/05/2027
+Brennan, Oscar
+Mindful Running	KIN 118 B	1.0	66310
+03/22/2027 - 05/05/2027
+Monday, Wednesday
+07 : 00 AM - 07 : 50 AM
+Urbana-Champaign, Campus Recreation Center East, 101
+Haddad, Sami
