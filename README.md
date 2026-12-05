@@ -26,15 +26,16 @@ The schedule PDF has a table with these headers:
 [PDF.js](https://mozilla.github.io/pdf.js/) (bundled in `vendor/pdfjs`) pulls out each piece of text with its position. `pdfPagesToText` in `schedule.js` finds the header row, sorts the text into those five columns, and starts a new class at each CRN. Long cells that wrap onto a second line (like "Urbana-Champaign, Siebel Center / for Comp Sci, 0220") are joined back together. Each class comes out like this and is then parsed:
 
 ```
-HCI Applied to Games and Educ   CS 498 HCU   3.0   31599
+Computer Science Orientation   CS 100 AL1   3.0   30094
 01/19/2027 - 05/05/2027
 Tuesday, Thursday
 02:00 PM - 03:15 PM
-Urbana-Champaign, Siebel Center for Comp Sci, 0220
-Kao, Dominic
+Urbana-Champaign, Davenport Hall, 313
+Shaffer, Eric
+
 ```
 
-Students can also paste that text into **Or paste the text instead**. If someone pastes the class list from the View Class Schedules page itself (`CS 441, MLU  Applied Machine Learning  3  73205 …`), the page tells them to download the PDF, because that list has no days, times or rooms.
+Students can also paste that text into **Or paste the text instead**. If someone pastes the class list from the View Class Schedules page itself (`CS 441, MLU  Applied Machine Learning  3  71556 …`), the page tells them to download the PDF, because that list has no days, times or rooms.
 
 ## Files
 
