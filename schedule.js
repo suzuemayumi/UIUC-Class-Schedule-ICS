@@ -358,9 +358,23 @@
     return out.sort();
   }
 
+  // PDFs often hand over a time in pieces ("02:00 PM", "-", "03:15 PM"), wrap it, or put it on
+  // the same line as the days. Rejoin each date range and time range and give it its own line.
+  var INVISIBLE_RE = /[\u200b-\u200d\u2060\ufeff\u00ad]/g;
+  function separateRanges(s) {
+    var T = '\\d{1,2}:\\d{2}\\s*[AaPp]\\.?\\s*[Mm]\\.?';
+    var D = '\\d{1,2}/\\d{1,2}/\\d{4}';
+    var DASH = '\\s*(?:--|-|\u2013|\u2014|to)\\s*';
+    return s.replace(INVISIBLE_RE, '')
+      .replace(new RegExp('(' + T + ')' + DASH + '(' + T + ')', 'g'), '\n$1 - $2\n')
+      .replace(new RegExp('(' + T + ')[ \\t]*[\\t\\n]\\s*(' + T + ')', 'g'), '\n$1 - $2\n')
+      .replace(new RegExp('(' + D + ')' + DASH + '(' + D + ')', 'g'), '\n$1 - $2\n')
+      .replace(/[ \t]*\n[ \t]*/g, '\n');
+  }
+
   function parseClassSchedules(raw) {
-    var text = String(raw || '').replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ')
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'); // markdown links from rich-text pastes
+    var text = separateRanges(String(raw || '').replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')); // markdown links from rich-text pastes
     var anchors = [];
     var m;
     CLASS_ANCHOR_RE.lastIndex = 0;
@@ -396,7 +410,10 @@
         cur = { startDate: range ? range.s : null, endDate: range ? range.e : null, days: [], start: null, end: null, type: '', building: '', room: '', campus: '' };
         sec.meetings.push(cur);
       }
+      var lastWasDays = false;
       tokens.forEach(function (tok) {
+        var wasDays = lastWasDays;
+        lastWasDays = DAYS_LINE_RE.test(tok) || LETTER_DAYS_RE.test(tok);
         var dr = tok.match(new RegExp('^' + DATE + '\\s*(?:--|-|\u2013|\u2014|to)\\s*' + DATE + '$'));
         var tr = tok.match(new RegExp('^' + TIME_RANGE_RE.source + '$'));
         var handled = true;
@@ -406,8 +423,14 @@
           if (cur && !cur.start && !cur.days.length) { cur.startDate = range.s; cur.endDate = range.e; } else newMeeting();
           expectLocation = false;
         } else if (DAYS_LINE_RE.test(tok) || LETTER_DAYS_RE.test(tok)) {
-          if (!cur || cur.days.length || cur.start) newMeeting();
-          cur.days = DAYS_LINE_RE.test(tok) ? daysFromText(tok) : letterDays(tok);
+          var more = DAYS_LINE_RE.test(tok) ? daysFromText(tok) : letterDays(tok);
+          if (cur && !cur.start && cur.days.length && wasDays) {
+            more.forEach(function (d) { if (cur.days.indexOf(d) < 0) cur.days.push(d); });
+            cur.days.sort();
+          } else {
+            if (!cur || cur.days.length || cur.start) newMeeting();
+            cur.days = more;
+          }
           expectLocation = false;
         } else if (tr) {
           if (!cur || cur.start) newMeeting();
@@ -538,7 +561,7 @@
     pages.forEach(function (page) {
       var items = page.items.filter(function (it) { return it.str && it.str.trim(); }).map(function (it) {
         var h = it.h || 8;
-        return { str: it.str.replace(/\s+/g, ' '), x: it.x, w: it.w || it.str.length * h * 0.5, h: h, top: page.height - it.y - h };
+        return { str: it.str.replace(INVISIBLE_RE, '').replace(/\s+/g, ' '), x: it.x, w: it.w || it.str.length * h * 0.5, h: h, top: page.height - it.y - h };
       });
       var lines = linesOf(items);
 
@@ -598,16 +621,18 @@
     return out.join('\n');
   }
 
+  // Prefer the reading that finds meeting times for the most classes.
   function score(r) {
     var s = 0;
     r.sections.forEach(function (sec) {
       s += 1;
-      sec.meetings.forEach(function (mt) { if (mt.start && mt.days.length && mt.startDate) s += 10; });
+      if (sec.meetings.some(function (mt) { return mt.start && mt.days.length; })) s += 10;
     });
     return s;
   }
 
   function parseAny(text) {
+    text = String(text || '').replace(INVISIBLE_RE, '');
     var a = parseText(text);
     var b = parseClassSchedules(text);
     var best = score(b) > score(a) ? b : a;
