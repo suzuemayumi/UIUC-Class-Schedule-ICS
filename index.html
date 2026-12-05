@@ -171,6 +171,8 @@
   footer { margin-top: 48px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
+<!-- Visit counts (GoatCounter: no cookies, never sees anyone's schedule) -->
+<script data-goatcounter="https://suzuemayumi.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -637,6 +639,8 @@ Schmitz, Christopher
     var a = el('a', { href: url, download: file });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    // Count downloads as an event in GoatCounter (just the click, nothing about the schedule).
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'download-calendar', title: 'Downloaded calendar file', event: true }); } catch (e) {}
     $('done').textContent = 'Downloaded ' + file + ' (' + res.count + ' recurring event' + (res.count === 1 ? '' : 's') + '). Next, import it:';
     $('importHelp').open = true;
   }
