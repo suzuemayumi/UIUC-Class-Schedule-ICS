@@ -23,26 +23,25 @@ The schedule PDF has a table with these headers:
 | Title | Course Details | Credit Hours | CRN | Meeting Times |
 | ----- | -------------- | ------------ | --- | ------------- |
 
-[PDF.js](https://mozilla.github.io/pdf.js/) (bundled in `vendor/pdfjs`) pulls out each piece of text with its position. `pdfPagesToText` in `schedule.js` finds the header row, sorts the text into those five columns, and starts a new class at each CRN. Long cells that wrap onto a second line (like "Urbana-Champaign, Siebel Center / for Comp Sci, 0220") are joined back together. Each class comes out like this and is then parsed:
+[PDF.js](https://mozilla.github.io/pdf.js/) (bundled in `vendor/pdfjs`) pulls out each piece of text with its position. `pdfPagesToText` in `schedule.js` finds the header row, sorts the text into those five columns, and starts a new class at each CRN. Long cells that wrap onto a second line (like "Urbana-Champaign, Electrical & / Computer Eng Bldg, 1013") are joined back together. Each class comes out like this and is then parsed:
 
 ```
-Computer Science Orientation   CS 100 AL1   3.0   30094
+Ocean Acoustics   PHYS 287 AL1   4.0   48213
 01/19/2027 - 05/05/2027
-Tuesday, Thursday
-02:00 PM - 03:15 PM
-Urbana-Champaign, Davenport Hall, 313
-Shaffer, Eric
-
+Monday, Wednesday, Friday
+09 : 00 AM - 09 : 50 AM
+Urbana-Champaign, Loomis Laboratory, 141
+Lindqvist, Mara
 ```
 
-Students can also paste that text into **Or paste the text instead**. If someone pastes the class list from the View Class Schedules page itself (`CS 441, MLU  Applied Machine Learning  3  71556 …`), the page tells them to download the PDF, because that list has no days, times or rooms.
+Times come out of the PDF as "09 : 00 AM"; the parser closes up the colon. Students can also paste that text into **Or paste the text instead**. If someone pastes the class list from the View Class Schedules page itself (`CS 441, MLU  Applied Machine Learning  3  73205 …`), the page tells them to download the PDF, because that list has no days, times or rooms.
 
 ## Files
 
 - `index.html`: the page (layout, styles and interface)
 - `schedule.js`: reads the PDF text and builds the `.ics` file. It also runs in Node for testing.
 - `vendor/pdfjs/`: PDF.js, Apache-2.0 licensed
-- `samples/`: a made-up schedule PDF (`make_sample_pdf.py` generates it) and example pasted text
+- `samples/`: a made-up schedule PDF (`make_sample_pdf.py` generates it) and example text. Every class, instructor and CRN in them is invented.
 - `tests/parse.test.js`: run with `node tests/parse.test.js`
 
 ## Keeping it up to date
