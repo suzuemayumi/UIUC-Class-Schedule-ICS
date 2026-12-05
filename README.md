@@ -36,23 +36,6 @@ Kao, Dominic
 
 Students can also paste that text into **Or paste the text instead**. If someone pastes the class list from the View Class Schedules page itself (`CS 441, MLU  Applied Machine Learning  3  73205 …`), the page tells them to download the PDF, because that list has no days, times or rooms.
 
-## Putting it on GitHub Pages
-
-1. Create a new repository on GitHub and push these files to it (or upload them with **Add file → Upload files**; keep the folder structure).
-2. In the repository, open **Settings → Pages**.
-3. Under **Build and deployment**, set Source to **Deploy from a branch**, pick `main` and `/ (root)`, and click **Save**.
-4. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
-
-## Trying it on your own computer
-
-Opening `index.html` by double-clicking works for pasted text, but browsers won't load the PDF reader from a `file://` page. Serve the folder instead:
-
-```
-python3 -m http.server
-```
-
-then open http://localhost:8000. Drop `samples/sample-schedule.pdf` (a made-up schedule) on it to check everything works.
-
 ## Files
 
 - `index.html`: the page (layout, styles and interface)
